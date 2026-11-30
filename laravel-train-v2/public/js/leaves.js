@@ -17,9 +17,7 @@ if (leaveForm) {
 
         return (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
             || header.startsWith('\x89PNG\r\n\x1a\n')
-            || header.startsWith('GIF87a') || header.startsWith('GIF89a')
-            || (header.startsWith('RIFF') && header.slice(8, 12) === 'WEBP')
-            || header.startsWith('BM');
+            || header.startsWith('GIF87a') || header.startsWith('GIF89a');
     }
 
     function setAttachmentError(message) {

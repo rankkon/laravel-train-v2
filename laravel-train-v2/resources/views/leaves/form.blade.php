@@ -84,7 +84,7 @@
                     {{-- Ô file không được điền lại bằng HTML; tên file đang giữ được hiển thị từ dữ liệu server. --}}
                     <div class="leave-attachment-control">
                         <div class="leave-file-control">
-                            <input type="file" id="leave-attachment" name="attachment" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"
+                            <input type="file" id="leave-attachment" name="attachment" accept=".jpg,.jpeg,.png,.gif"
                                 data-preview-url="{{ $leave->attachment_path ? route('leaves.preview', $leave) : '' }}"
                                 data-invalid-message="{{ __('validation.custom.attachment.mimes') }}"
                                 data-checking-message="{{ __('messages.processing') }}"

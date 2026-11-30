@@ -105,10 +105,12 @@
     resize: vertical;
 }
 
-.leave-select-control,
-.leave-date-control,
-.leave-attachment-control {
+.leave-select-control {
     width: 50%;
+}
+
+.leave-date-control {
+    width: 40%;
 }
 
 .leave-select-control {
@@ -160,7 +162,7 @@
 
 .leave-file-control {
     position: relative;
-    flex: 1;
+    flex: 0 1 40%;
     min-width: 0;
     height: 32px;
 }

@@ -31,7 +31,7 @@
         @can('create', User::class)
             <a href="{{ route('users.create') }}" class="leave-add">Thêm mới</a>
         @endcan
-        @can('bulkLock', User::class)
+        @can('lock', User::class)
             <button type="button" id="user-bulk-lock" class="leave-add leave-cancel" disabled>Khóa nhiều</button>
         @endcan
     </div>
@@ -73,10 +73,11 @@
                 @forelse ($users as $user)
                     @php
                         $canManage = auth()->user()->can('update', $user);
+                        $canLock = auth()->user()->can('lock', $user);
                         $isActive = $user->status === AppConstants::STATUS_ACTIVE;
                     @endphp
                     <tr>
-                        <td><input type="checkbox" name="user_ids[]" value="{{ $user->id }}" @disabled(! $canManage)></td>
+                        <td><input type="checkbox" name="user_ids[]" value="{{ $user->id }}" @disabled(! $canLock)></td>
                         <td>{{ str_pad((string) $user->id, AppConstants::USER_CODE_LENGTH, '0', STR_PAD_LEFT) }}</td>
                         <td title="{{ $user->full_name }}">{{ $user->full_name }}</td>
                         <td>{{ $user->created_at->format('Y-m-d') }}</td>

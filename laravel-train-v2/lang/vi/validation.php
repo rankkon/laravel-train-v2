@@ -60,7 +60,7 @@ return [
             'date_format' => '※Ngày kết thúc không đúng định dạng.',
         ],
         'attachment'    => [
-            'mimes'    => '※Chỉ chấp nhận ảnh JPG/JPEG, PNG, GIF, WebP hoặc BMP.',
+            'mimes'    => '※Chỉ chấp nhận ảnh JPG, JPEG, PNG hoặc GIF.',
             'uploaded' => '※Tải tệp không thành công. Vui lòng chọn lại tệp.',
         ],
         'cancel_reason' => [

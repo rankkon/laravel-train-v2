@@ -31,10 +31,15 @@ class UserPolicy
             && $targetUser->department === $user->department;
     }
 
-    // Quyền sử dụng chức năng khóa nhiều tài khoản
-    public function bulkLock(User $viewer): bool
+    // Quyền khóa/ mở khóa tài khoản 
+    public function lock(User $viewer, ?User $targetUser = null): bool
     {
-        return $viewer->status === AppConstants::STATUS_ACTIVE
-            && in_array($viewer->user_type, [AppConstants::TYPE_ADMIN, AppConstants::TYPE_MANAGER], true);
+        if ($targetUser === null) {
+            return $viewer->status === AppConstants::STATUS_ACTIVE
+                && in_array($viewer->user_type, [AppConstants::TYPE_ADMIN, AppConstants::TYPE_MANAGER], true);
+        }
+
+        return $targetUser->user_type !== AppConstants::TYPE_ADMIN
+            && $this->update($viewer, $targetUser);
     }
 }

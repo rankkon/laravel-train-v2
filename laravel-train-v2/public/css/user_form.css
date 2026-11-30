@@ -100,7 +100,10 @@
     padding-right: 40px;
 }
 
-.user-form-date input,
+.user-form-date input {
+    width: 40%;
+}
+
 .user-select-control {
     width: 50%;
 }

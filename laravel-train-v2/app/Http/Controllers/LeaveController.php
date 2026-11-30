@@ -33,6 +33,8 @@ class LeaveController extends Controller
     public function __construct()
     {
         $this->middleware([ActiveUser::class, 'auth']);
+        $this->middleware('can:update,leave')->only(['edit', 'update', 'preview']);
+        $this->middleware('can:process,leave')->only(['cancel', 'approve']);
     }
 
     // Hiển thị danh sách đơn theo quyền xem
@@ -241,10 +243,10 @@ class LeaveController extends Controller
 
     // Xem trước ảnh đính kèm
     public function preview(Leave $leave) : StreamedResponse {
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $path = $leave->attachment_path;
         $disk = Storage::disk('local');
-        abort_unless($disk->exists($leave->attachment_path), 404);
+        abort_unless($path && $disk->fileExists($path), 404);
 
-        return $disk->response($leave->attachment_path);
+        return $disk->response($path);
     }
 }

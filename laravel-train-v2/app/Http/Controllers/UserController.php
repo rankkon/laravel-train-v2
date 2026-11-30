@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -23,8 +24,9 @@ class UserController extends Controller
     {
         $this->middleware([ActiveUser::class, 'auth']);
         $this->middleware('can:create,' .User::class)->only(['create','store']);
-        $this->middleware('can:update,user')->only(['edit', 'update', 'lock', 'unlock']);
-        $this->middleware('can:bulkLock,'.User::class)->only('bulkLock');
+        $this->middleware('can:update,user')->only(['edit', 'update', 'unlock']);
+        $this->middleware('can:lock,user')->only('lock');
+        $this->middleware('can:lock,'.User::class)->only('bulkLock');
     }
 
     // Hiển thị danh sách user theo quyền người xem
@@ -153,11 +155,12 @@ class UserController extends Controller
     }
 
     // Xử lý khóa tài khoản
-    public function lock(Request $request, User $user) : JsonResponse {
+    public function lock(User $user): JsonResponse {
         DB::beginTransaction();
-        try{
-            $user = User::where('id', $user->id)->lockForUpdate()->first(); // Lấy và khóa user đầu tiên tìm được
+        try {
+            $user = User::where('id', $user->id)->lockForUpdate()->first();
             abort_if($user === null, 404, 'Không tìm thấy tài khoản.');
+            Gate::authorize('lock', $user);
             $user->update(['status' => AppConstants::STATUS_LOCKED]);
 
             DB::commit();
@@ -165,7 +168,7 @@ class UserController extends Controller
             DB::rollBack();
             throw $e;
         }
-        return response()->json(['redirect' => $user->id === $request->user()->id ? route('login') : null]);
+        return response()->json(['redirect' => null]);
     }
 
     // Xử lý mở khóa tài khoản
@@ -196,17 +199,13 @@ class UserController extends Controller
 
         DB::beginTransaction();
         try {
-            $query = User::whereIn('id', $ids); // Lấy danh sách các user được chọn
-            if ($viewer->user_type === AppConstants::TYPE_MANAGER) {
-                $query->where('user_type', AppConstants::TYPE_USER)->where('department', $viewer->department); // Manager chỉ được khóa các tài khoản là user
-            }
-            if($viewer->user_type === AppConstants::TYPE_ADMIN){
-                $query->where('user_type', '!=', AppConstants::TYPE_ADMIN); // Admin có thể khóa tất cả user, trừ bản thân
-            }
+            $users = User::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
 
-            $users = $query->orderBy('id')->lockForUpdate()->get();
-
-            abort_if($users->count() !== count($ids), 404, 'Không tìm thấy một hoặc nhiều tài khoản trong phạm vi quản lý.');
+            abort_if(
+                $users->count() !== count($ids) || $users->contains(fn (User $user): bool => $viewer->cannot('lock', $user)),
+                404,
+                'Không tìm thấy một hoặc nhiều tài khoản trong phạm vi quản lý.',
+            );
 
             User::whereIn('id', $ids)->update(['status' => AppConstants::STATUS_LOCKED]);
 
@@ -215,7 +214,7 @@ class UserController extends Controller
             DB::rollBack();
             throw $e;
         }
-        return response()->json(['redirect' => $users->contains('id', $viewer->id) ? route('login') : null]);
+        return response()->json(['redirect' => null]);
     }
 
     // Danh sách lựa chọn vai trò và phòng ban khi thêm, sửa user
