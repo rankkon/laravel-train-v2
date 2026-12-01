@@ -107,7 +107,7 @@ class LeaveController extends Controller
     // Xử lý lưu đơn
     public function store(Request $request, Leave $leave) : JsonResponse {
         $data = $request->validate([
-            'title'       => 'required',
+            'title'       => 'required|max:255',
             'content'     => 'nullable',
             'approver_id' => ['required', Rule::in($this->approvers($request->user())->modelKeys())],
             'leave_type'  => ['required', Rule::in(array_keys(AppConstants::LEAVE_TYPES))],
@@ -138,7 +138,7 @@ class LeaveController extends Controller
     // Xử lý sửa đơn
     public function update(Request $request, Leave $leave) : JsonResponse {
         $data = $request->validate([
-            'title'       => 'required',
+            'title'       => 'required|max:255',
             'content'     => 'nullable',
             'approver_id' => ['required', Rule::in($this->approvers($request->user())->modelKeys())],
             'leave_type'  => ['required', Rule::in(array_keys(AppConstants::LEAVE_TYPES))],

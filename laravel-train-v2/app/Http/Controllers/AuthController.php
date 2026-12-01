@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -83,5 +84,34 @@ class AuthController extends Controller
         $request->session()->invalidate(); // Xóa session cũ
         $request->session()->regenerateToken(); // Tạo token mới
         return redirect()->route('login');
+    }
+
+    // Hiện form đổi mật khẩu lần đầu
+    public function showPasswordEdit(Request $request) : View|RedirectResponse {
+        return $request->user()->password_status === 0 ? view('auth.set-password') : redirect()->route('dashboard');
+    }
+
+    // Xử lý đổi mật khẩu lần đầu
+    public function passwordUpdate(Request $request) : JsonResponse {
+        DB::beginTransaction();
+        try{
+            $user = User::Where('id', $request->user()->id)->lockForUpdate()->first();
+            abort_unless($user && $user->password_status === 0 && $user->status === AppConstants::STATUS_ACTIVE, 403);
+            $data = $request->validate(['password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->symbols()],]);
+            $user->update([
+                'password_hash' => Hash::make($data['password']),
+                'password_status' => 1,
+                'update_at' => now(),
+            ]);
+            DB::commit();
+        } catch(Throwable $e){
+            DB::rollBack();
+            throw $e;
+        }
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return response()->json(['redirect' => route('login')]);
     }
 }

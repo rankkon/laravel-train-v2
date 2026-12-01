@@ -11,7 +11,7 @@ class LeavePolicy
     // Quyền duyệt/hủy đơn
     public function process(User $user, Leave $leave): bool
     {
-        if($user->status !== AppConstants::STATUS_ACTIVE || $user->user_type === AppConstants::TYPE_USER || $leave->leave_status !== AppConstants::STATUS_NEW){ // User không được duyệt/hủy đơn
+        if($user->status !== AppConstants::STATUS_ACTIVE || $user->user_type === AppConstants::TYPE_USER || $leave->status !== AppConstants::STATUS_NEW){ // User không được duyệt/hủy đơn
             return false;
         }
         if($user->user_type === AppConstants::TYPE_ADMIN){ // Admin được duyệt/hủy mọi đơn

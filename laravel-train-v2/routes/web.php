@@ -21,7 +21,7 @@ Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 
 // Các route nghiệp vụ yêu cầu đăng nhập
 Route::get('/password', [AuthController::class, 'showPasswordEdit'])->name('password.edit');
-Route::post('/password', [AuthController::class, 'setPassword'])->name('password.update');
+Route::post('/password', [AuthController::class, 'passwordUpdate'])->name('password.update');
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 

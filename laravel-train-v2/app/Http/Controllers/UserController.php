@@ -100,9 +100,9 @@ class UserController extends Controller
     public function store(Request $request) : JsonResponse {
         $options = $this->formOptions($request->user());
         $data = $request->validate([
-            'username'   => 'required|unique:users,username',
-            'full_name'  => 'required',
-            'email'      => ['required', 'email', Rule::unique('users', 'email')],
+            'username'   => 'required|max:50|unique:users,username',
+            'full_name'  => 'required|max:100',
+            'email'      => ['required', 'email', 'max:254', Rule::unique('users', 'email')],
             'birth_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
             'user_type'  => ['required', Rule::in(array_keys($options['userTypes']))],
             'department' => ['required', Rule::in(array_keys($options['departments']))]
@@ -127,9 +127,9 @@ class UserController extends Controller
     public function update(Request $request, User $user) : JsonResponse {
         $options = $this->formOptions($request->user(), $user);
         $data = $request->validate([
-            'full_name'  => 'required',
+            'full_name'  => 'required|max:100',
             'password'   => ['nullable', Password::min(8)->letters()->numbers()->symbols()],
-            'email'      => ['required', 'email', Rule::unique('users', 'email')->ignore($user)],
+            'email'      => ['required', 'email', 'max:254', Rule::unique('users', 'email')->ignore($user)],
             'birth_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
             'user_type'  => ['required', Rule::in(array_keys($options['userTypes']))],
             'department' => ['required', Rule::in(array_keys($options['departments']))],
