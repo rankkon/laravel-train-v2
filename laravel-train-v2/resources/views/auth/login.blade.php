@@ -17,17 +17,32 @@
             {{-- Form gửi POST và hiển thị lỗi do server trả về --}}
             <form method="post" action="{{ route('login.submit') }}" novalidate>
                 @csrf
-                <div class="login-field login-username">
+                <div class="login-field login-username @error('username') login-field-invalid @enderror">
                     <label for="username">Tên đăng nhập</label>
                     <span class="required-marker">*</span>
-                    <input type="text" id="username" name="username" value="{{ $username }}" @if ($usernameError) class="login-input-error" autofocus @endif placeholder="Tên đăng nhập" required>
+                    <input type="text" id="username" name="username" value="{{ old('username') }}"
+                           @if ($errors->has('username') || $errors->has('login')) class="login-input-error" aria-invalid="true" autofocus @endif
+                           @if ($errors->has('username')) aria-describedby="login-username-error"
+                           @elseif ($errors->has('login')) aria-describedby="login-credentials-error" @endif
+                           placeholder="Tên đăng nhập" required>
+                    @error('username')
+                        <p class="login-field-error" id="login-username-error">{{ $message }}</p>
+                    @enderror
                 </div>
 
-                <div class="login-field login-password">
+                <div class="login-field login-password @error('password') login-field-invalid @enderror">
                     <label for="password">Mật khẩu</label>
                     <span class="required-marker">*</span>
-                    <input type="password" id="password" name="password" @if ($passwordError) class="login-input-error" @endif @if ($passwordError && ! $usernameError) autofocus @endif placeholder="Mật khẩu" required>
+                    <input type="password" id="password" name="password"
+                           @error('password')
+                               class="login-input-error" aria-invalid="true" aria-describedby="login-password-error"
+                               @unless ($errors->has('username')) autofocus @endunless
+                           @enderror
+                           placeholder="Mật khẩu" required>
                     @include('components.password-toggle')
+                    @error('password')
+                        <p class="login-field-error" id="login-password-error">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="login-actions">
@@ -39,10 +54,10 @@
                     </button>
                 </div>
 
-                {{-- Hiển thị thông báo khi thiếu dữ liệu, sai thông tin đăng nhập hoặc tài khoản bị khóa. --}}
-                @if ($usernameError || $passwordError)
-                    <p class="login-error">{{ $loginErrorMessage }}</p>
-                @endif
+                {{-- Hiển thị thông báo khi sai thông tin đăng nhập hoặc tài khoản bị khóa. --}}
+                @error('login')
+                    <p class="login-error" id="login-credentials-error">{{ $message }}</p>
+                @enderror
             </form>
         </main>
     </div>

@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -39,7 +40,8 @@ class LeaveController extends Controller
         $sortDirection = $request->query('direction') === 'desc' ? 'desc' : "asc";
         $query = Leave::join('users', 'users.id', '=', 'leave.user_id');
         
-        if($viewer->user_type !== AppConstants::TYPE_ADMIN){ // Admin được xem tất cả đơn, user/manager xem đơn cùng phòng ban
+        // Admin được xem tất cả đơn, user/manager xem đơn cùng phòng ban
+        if($viewer->user_type !== AppConstants::TYPE_ADMIN){
             $query->where('users.department', $viewer->department); 
         }
 
@@ -69,7 +71,7 @@ class LeaveController extends Controller
         }
 
         $columns = ['leave.id', 'users.full_name', 'leave.user_id', 'leave.approver_id', 'leave.leave_type', 'leave.created_at', 'leave.end_date', 'leave.title', 'leave.status'];
-        $leaves = $query->paginate(15, $columns); // Lấy danh sách đơn theo từng trang
+        $leaves  = $query->paginate(15, $columns); // Lấy danh sách đơn theo từng trang
         $leaves->withQueryString(); // Giữ bộ lọc khi chuyển trang
 
         return view($request->ajax() ? 'leaves.partials.list' : 'leaves.index', [
@@ -132,6 +134,7 @@ class LeaveController extends Controller
 
             DB::commit();
         } catch (Throwable $e){
+            Log::error('Error creating leave: ' . $e->getMessage(), ['exception' => $e]);
             DB::rollBack();
             throw $e;
         }
@@ -149,21 +152,23 @@ class LeaveController extends Controller
             'end_date'    => 'required|date_format:Y-m-d|after_or_equal:start_date',
             'attachment'  => 'nullable|mimes:jpg,jpeg,png,gif'
         ]);
-        unset($data['attachment']); // Bỏ khóa file đính kèm
+        unset($data['attachment']); // Bỏ file đính kèm khỏi mảng data
 
         DB::beginTransaction();
         try {
-            $leave = Leave::where('id', $leave->id)->lockForUpdate()->First();
+            $leave      = Leave::where('id', $leave->id)->lockForUpdate()->First();
             abort_if($leave === null || $leave->user === null, 404);
             $attachment = $this->storeAttachment($request);
             $oldPath    = $leave->attachment_path; // Lấy đường dẫn file cũ
             $leave->update($data + $attachment);
 
+            // Xóa file cũ trong storage nếu upload file mới
             if($oldPath && $oldPath !== $leave->attachment_path){
-                DB::afterCommit(fn() => $this->DeleteUnusedAttachment($oldPath)); // Xóa đường dẫn file cũ nếu upload file mới
+                DB::afterCommit(fn() => $this->DeleteUnusedAttachment($oldPath));
             }
             DB::commit();
         } catch (Throwable $e){
+            Log::error('Error updating leave: ' . $e->getMessage(), ['exception' => $e]);
             DB::rollBack();
             throw $e;
         }
@@ -173,8 +178,8 @@ class LeaveController extends Controller
     // Duyệt đơn
     public function approve(Leave $leave, LeaveMailService $leaveMailService) : JsonResponse {
         return $this->process($leave, [
-            'status' => AppConstants::STATUS_APPROVED,
-            'update_at' => now(),
+            'status'      => AppConstants::STATUS_APPROVED,
+            'update_at'   => now(),
             'approved_at' => today()->toDateString()
         ], $leaveMailService);
     }
@@ -184,7 +189,7 @@ class LeaveController extends Controller
         $data = $request->validate(['cancel_reason' => 'required']);
 
         return $this->process($leave, $data + [
-            'status' => AppConstants::STATUS_CANCELLED,
+            'status'    => AppConstants::STATUS_CANCELLED,
             'delete_at' => now()
         ], $leaveMailService);
     }
@@ -198,6 +203,7 @@ class LeaveController extends Controller
             Gate::authorize('process', $leave);
             $leave->update($changes);
 
+            // Gửi email thông báo cho người tạo đơn
             $leaveMailService->send(
                 new LeaveProcessedMail($leave->id, $leave->toArray(), $leave->user->full_name),
                 $leave->user->email,
@@ -205,6 +211,7 @@ class LeaveController extends Controller
 
             DB::commit();
         } catch (Throwable $e) {
+            Log::error('Error processing leave: ' . $e->getMessage(), ['exception' => $e]);
             DB::rollBack();
             throw $e;
         }
@@ -222,7 +229,7 @@ class LeaveController extends Controller
         return $query->orderBy('id')->get(['id', 'full_name']);
     }
 
-    // Xử lý lưu file đính kèm
+    // Lấy tên và đường dẫn file đính kèm nếu có
     private function storeAttachment(Request $request): array
     {
         // Chỉ thay file nếu có chọn file mới
@@ -240,7 +247,7 @@ class LeaveController extends Controller
         ];
     }
 
-    // Xóa file đính kèm không sử dụng khi lưu thất bại
+    // Xóa file không sử dụng trong storage
     private function deleteUnusedAttachment(string $path): void
     {
         try {

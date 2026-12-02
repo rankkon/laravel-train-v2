@@ -61,6 +61,24 @@
     top: 187px;
 }
 
+.login-page .login-field-invalid {
+    overflow: visible;
+}
+
+.login-page .login-username.login-field-invalid + .login-password {
+    top: 197px;
+}
+
+.login-page .login-field-error {
+    position: absolute;
+    top: 47px;
+    left: 133px;
+    margin: 0;
+    color: #F90A0A;
+    font-size: 14px;
+    line-height: 16px;
+}
+
 .login-page .login-field label {
     position: absolute;
     height: 17px;

@@ -18,8 +18,8 @@ class LeaveMailService
         DB::afterCommit(function () use ($mail, $to): void {
             try {
                 Mail::to($to)->queue($mail);
-            } catch (Throwable $error) {
-                report($error);
+            } catch (Throwable $e) {
+                report($e);
             }
         });
     }

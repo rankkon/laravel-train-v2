@@ -8,7 +8,7 @@ return [
     ],
     'custom'   => [
         'username'      => [
-            'required' => '※Vui lòng nhập tên đăng nhập.',
+            'required' => '※Vui lòng điền tên đăng nhập.',
             'max'      => '※Tên đăng nhập không được quá :max ký tự.',
             'unique'   => '※Tên đăng nhập đã tồn tại.',
         ],
@@ -17,7 +17,7 @@ return [
             'max'      => '※Tên người dùng không được quá :max ký tự.',
         ],
         'password'      => [
-            'required'  => '※Vui lòng nhập mật khẩu.',
+            'required'  => '※Vui lòng điền mật khẩu.',
             'min'       => '※Mật khẩu phải có ít nhất :min ký tự.',
             'confirmed' => '※Xác nhận mật khẩu không khớp.',
         ],

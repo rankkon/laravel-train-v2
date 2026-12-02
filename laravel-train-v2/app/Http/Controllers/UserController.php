@@ -12,6 +12,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -37,7 +38,8 @@ class UserController extends Controller
         $sortDirection = $request->query('direction') === 'desc' ? 'desc' : "asc";
         $query         = User::query();
         
-        if($viewer->user_type !== AppConstants::TYPE_ADMIN) { // Admin xem được tất cả users, user/manager chỉ xem user cùng phòng ban
+        // Admin xem được tất cả users, user/manager chỉ xem user cùng phòng ban
+        if($viewer->user_type !== AppConstants::TYPE_ADMIN) {
             $query->where('department', $viewer->department);
         }
 
@@ -98,7 +100,7 @@ class UserController extends Controller
     // Xử lý thêm user mới vào database
     public function store(Request $request) : JsonResponse {
         $options = $this->formOptions($request->user());
-        $data = $request->validate([
+        $data    = $request->validate([
             'username'   => 'required|max:50|unique:users,username',
             'full_name'  => 'required|max:100',
             'email'      => ['required', 'email', 'max:254', Rule::unique('users', 'email')],
@@ -116,6 +118,7 @@ class UserController extends Controller
             ]);
             DB::commit();
         } catch(Throwable $e){
+            Log::error('Error creating user: ' . $e->getMessage(), ['exception' => $e]);
             DB::rollBack();
             throw $e;
         }
@@ -147,6 +150,7 @@ class UserController extends Controller
 
             DB::commit();
         } catch(Throwable $e){
+            Log::error('Error updating user: ' . $e->getMessage(), ['exception' => $e]);
             DB::rollBack();
             throw $e;
         }
@@ -164,6 +168,7 @@ class UserController extends Controller
 
             DB::commit();
         } catch (Throwable $e){
+            Log::error('Error locking user: ' . $e->getMessage(), ['exception' => $e]);
             DB::rollBack();
             throw $e;
         }
@@ -180,6 +185,7 @@ class UserController extends Controller
 
             DB::commit();
         } catch (Throwable $e){
+            Log::error('Error unlocking user: ' . $e->getMessage(), ['exception' => $e]);
             DB::rollBack();
             throw $e;
         }
@@ -200,16 +206,17 @@ class UserController extends Controller
         try {
             $users = User::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
 
+            // Kiểm tra quyền của người xem đối với từng user được chọn
             abort_if(
-                $users->count() !== count($ids) || $users->contains(fn (User $user): bool => $viewer->cannot('lock', $user)),
-                404,
-                'Không tìm thấy một hoặc nhiều tài khoản trong phạm vi quản lý.',
+                $users->contains(fn (User $user): bool => $viewer->cannot('lock', $user)), 404,
+                'Không có quyền quản lý tài khoản',
             );
 
             User::whereIn('id', $ids)->update(['status' => AppConstants::STATUS_LOCKED]);
 
             DB::commit();
         } catch (Throwable $e) {
+            Log::error('Error locking users in bulk: ' . $e->getMessage(), ['exception' => $e]);
             DB::rollBack();
             throw $e;
         }
