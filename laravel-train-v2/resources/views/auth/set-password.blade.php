@@ -19,14 +19,12 @@
             <div class="password-setup-fields">
                 <div>
                     <label for="new-password">Mật khẩu mới <span class="password-setup-required">*</span></label>
-                    <input type="password" id="new-password" name="password" required
-                        data-required-message="{{ __('validation.custom.password.required') }}">
+                    <input type="password" id="new-password" name="password" required>
                     <p id="new-password-error" class="password-setup-error" data-form-error="password" hidden></p>
                 </div>
                 <div>
                     <label for="password-confirmation">Xác nhận mật khẩu <span class="password-setup-required">*</span></label>
-                    <input type="password" id="password-confirmation" name="password_confirmation" required
-                        data-mismatch-message="{{ __('validation.custom.password.confirmed') }}">
+                    <input type="password" id="password-confirmation" name="password_confirmation" required>
                     <p id="password-confirmation-error" class="password-setup-error" data-form-error="password_confirmation" hidden></p>
                 </div>
                 <p class="password-setup-error" data-form-error="form" hidden></p>
@@ -40,11 +38,10 @@
 
 @section('scripts')
     <script>
-        // Lấy popup, form và hai ô nhập theo tên trường gửi lên Laravel.
+        // Lấy popup, form và ô mật khẩu mới để đặt focus khi mở.
         const passwordDialog = document.getElementById('password-setup-dialog');
         const passwordForm   = document.getElementById('password-setup-form');
         const newPassword = passwordForm.elements.namedItem('password');
-        const passwordConfirmation = passwordForm.elements.namedItem('password_confirmation');
 
         // Mở popup ngay, đặt con trỏ vào ô mật khẩu mới và chặn phím Escape.
         passwordDialog.showModal();
@@ -56,21 +53,7 @@
             event.preventDefault();
             clearFieldErrors(passwordForm);
 
-            // Kiểm tra hai ô có dữ liệu và khớp nhau. Laravel kiểm tra thêm độ mạnh mật khẩu.
-            if (!newPassword.value) {
-                showFieldError(newPassword.name, newPassword.dataset.requiredMessage, passwordForm);
-            }
-            if (!passwordConfirmation.value || (newPassword.value && passwordConfirmation.value !== newPassword.value)) {
-                showFieldError(passwordConfirmation.name, passwordConfirmation.dataset.mismatchMessage, passwordForm);
-            }
-            // Nếu có lỗi, đưa con trỏ vào ô lỗi đầu tiên và dừng gửi form.
-            const invalidField = passwordForm.querySelector('[aria-invalid="true"]');
-            if (invalidField) {
-                invalidField.focus();
-                return;
-            }
-
-            // Hiện hộp chờ và gửi dữ liệu form bằng POST đến route password.update.
+            // Gửi cả hai ô để Laravel kiểm tra và trả lỗi theo từng trường.
             try {
                 await withLoading(async () => {
                     const response = await sendRequest(passwordForm.action, {

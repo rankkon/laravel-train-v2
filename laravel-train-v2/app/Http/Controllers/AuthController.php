@@ -83,7 +83,10 @@ class AuthController extends Controller
         try{
             $user = User::Where('id', $request->user()->id)->lockForUpdate()->first();
             abort_unless($user && $user->password_status === 0 && $user->status === AppConstants::STATUS_ACTIVE, 403); // Chỉ cho phép đổi mật khẩu lần đầu khi user đang hoạt động
-            $data = $request->validate(['password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->symbols()]]); // Mật khẩu phải có ít nhất 8 ký tự, bao gồm chữ cái, số và ký tự đặc biệt
+            $data = $request->validate([
+                'password' => ['required', Password::min(8)->letters()->numbers()->symbols()],
+                'password_confirmation' => ['required', 'same:password'],
+            ]);
             $user->update([
                 'password_hash'   => Hash::make($data['password']),
                 'password_status' => 1,

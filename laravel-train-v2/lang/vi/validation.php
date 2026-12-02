@@ -21,6 +21,10 @@ return [
             'min'       => '※Mật khẩu phải có ít nhất :min ký tự.',
             'confirmed' => '※Xác nhận mật khẩu không khớp.',
         ],
+        'password_confirmation' => [
+            'required' => '※Vui lòng xác nhận mật khẩu.',
+            'same'     => '※Xác nhận mật khẩu không khớp.',
+        ],
         'email'         => [
             'required' => '※Vui lòng nhập email.',
             'email'    => '※Email không đúng định dạng.',
