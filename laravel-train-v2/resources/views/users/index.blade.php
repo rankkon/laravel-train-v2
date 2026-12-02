@@ -18,5 +18,6 @@
 @endsection
 
 @section('scripts')
+    {{-- users.js xử lý tìm kiếm, lọc, sắp xếp, phân trang và khóa hoặc mở khóa tài khoản. --}}
     <script src="{{ asset('js/users.js') }}" defer></script>
 @endsection

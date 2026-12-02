@@ -5,9 +5,10 @@
 </dialog>
 
 <script>
+    // Lấy thẻ dialog dùng để báo người dùng chờ trong lúc xử lý.
     const loadingDialog = document.getElementById('loading-dialog');
 
-    // Bật hoặc tắt hộp loading. Trả false nếu hộp đã mở khi có yêu cầu bật.
+    // active là true để mở hộp chờ và false để đóng. Nếu hộp đã mở, trả false để chặn lần mở tiếp theo.
     function setLoading(active) {
         if (active) {
             if (loadingDialog.open) return false;
@@ -18,7 +19,7 @@
         return true;
     }
 
-    // Bọc thao tác do nơi gọi truyền vào
+    // Form gửi AJAX truyền hàm gửi request vào withLoading() để mở hộp chờ trong lúc đợi phản hồi.
     async function withLoading(action) {
         if (!setLoading(true)) return;
 
@@ -46,7 +47,7 @@
         }
     });
 
-    // Khi Back hoặc Forward khôi phục trang từ cache, đóng hộp loading còn mở.
+    // Đóng hộp chờ cũ nếu trình duyệt khôi phục trang bằng nút Quay lại hoặc Tiến tới.
     window.addEventListener('pageshow', event => {
         if (event.persisted) setLoading(false);
     });

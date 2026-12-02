@@ -8,19 +8,22 @@
     </svg>
 </button>
 <script id="password-toggle-script">
+    // Tìm ô mật khẩu và nút hình con mắt trong form.
     const passwordInput = document.getElementById('password');
     const toggleButton  = document.querySelector('.password-toggle');
 
     toggleButton.addEventListener('click', function () {
+        // Nếu ô đang che mật khẩu, lần bấm này sẽ chuyển sang hiện mật khẩu.
         const showPassword = passwordInput.type === 'password';
         const label        = showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
 
-        // Chỉ đổi kiểu hiển thị của ô. Giá trị người dùng đã nhập vẫn giữ nguyên
+        // Đổi type giữa text và password để hiện hoặc che mật khẩu.
         passwordInput.type = showPassword ? 'text' : 'password';
 
+        // Đổi gợi ý trên nút thành thao tác cho lần bấm tiếp theo.
         toggleButton.title = label;
 
-        // ghi trạng thái hiện tại và được CSS dùng để đổi icon
+        // Ghi trạng thái của nút để trình đọc màn hình và CSS nhận biết khi mật khẩu đang hiện.
         toggleButton.setAttribute('aria-pressed', String(showPassword));
     });
 </script>

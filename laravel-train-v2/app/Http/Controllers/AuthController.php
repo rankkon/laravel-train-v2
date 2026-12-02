@@ -22,7 +22,7 @@ class AuthController extends Controller
     {
         $this->middleware(ActiveUser::class)->except('logout');
         $this->middleware('guest')->only('showLogin','login');
-        $this->middleware('auth')->only('showPasswordEdit');
+        $this->middleware('auth')->only('showPasswordEdit', 'passwordUpdate');
     }
 
     // Hiện form login
@@ -55,10 +55,7 @@ class AuthController extends Controller
         if(! $usernameError && ! $passWordError){
             $user = User::query()->where('username', $username)->first();
 
-            if(! $user){ // Kiểm tra user tồn tại
-                $usernameError = true;
-            }
-            elseif($user->status !== AppConstants::STATUS_ACTIVE){ // Kiểm tra user còn hoạt động
+            if(! $user || $user->status !== AppConstants::STATUS_ACTIVE){ // Kiểm tra user tồn tại và còn hoạt động
                 $usernameError = true;
             }
             elseif(!Hash::check($password, $user->password_hash)){ // Kiểm tra mật khẩu 
@@ -97,11 +94,11 @@ class AuthController extends Controller
         try{
             $user = User::Where('id', $request->user()->id)->lockForUpdate()->first();
             abort_unless($user && $user->password_status === 0 && $user->status === AppConstants::STATUS_ACTIVE, 403);
-            $data = $request->validate(['password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->symbols()],]);
+            $data = $request->validate(['password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->symbols()]]);
             $user->update([
-                'password_hash' => Hash::make($data['password']),
+                'password_hash'   => Hash::make($data['password']),
                 'password_status' => 1,
-                'update_at' => now(),
+                'update_at'       => now(),
             ]);
             DB::commit();
         } catch(Throwable $e){

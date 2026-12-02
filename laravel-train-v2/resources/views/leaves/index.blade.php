@@ -18,5 +18,6 @@
 @endsection
 
 @section('scripts')
+    {{-- Trên trang danh sách, leaves.js xử lý tìm kiếm, sắp xếp, phân trang, duyệt và hủy đơn. --}}
     <script src="{{ asset('js/leaves.js') }}" defer></script>
 @endsection

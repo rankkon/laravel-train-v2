@@ -16,7 +16,7 @@
         <tr><th align="left">Loại đơn:</th><td>{{ $leaveType }}</td></tr>
         <tr><th align="left">Ngày bắt đầu:</th><td>{{ $values['start_date'] }}</td></tr>
         <tr><th align="left">Ngày kết thúc:</th><td>{{ $values['end_date'] }}</td></tr>
-        <tr><th align="left">Thời gian xử lý:</th><td>{{ $values['processed_at'] }}</td></tr>
+        <tr><th align="left">Thời gian xử lý:</th><td>{{ $isApproved ? $values['update_at'] : $values['delete_at'] }}</td></tr>
     </table>
 
     @if (filled($values['content'] ?? null))

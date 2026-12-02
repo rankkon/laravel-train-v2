@@ -116,5 +116,6 @@
 @endsection
 
 @section('scripts')
+    {{-- Trên form thêm hoặc sửa đơn, leaves.js kiểm tra ảnh đính kèm, mở xem trước và cập nhật giới hạn ngày kết thúc. --}}
     <script src="{{ asset('js/leaves.js') }}" defer></script>
 @endsection

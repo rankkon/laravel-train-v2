@@ -8,25 +8,19 @@ use App\Mail\LeaveCreatedMail;
 use App\Mail\LeaveProcessedMail;
 use App\Models\Leave;
 use App\Models\User;
-use App\Services\LeaveService;
+use App\Services\LeaveMailService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Js;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\InArray;
 use Illuminate\View\View;
-use Psy\Util\Json;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
-
-use function PHPUnit\Framework\throwException;
 
 class LeaveController extends Controller
 {
@@ -105,7 +99,7 @@ class LeaveController extends Controller
     }
     
     // Xử lý lưu đơn
-    public function store(Request $request, Leave $leave) : JsonResponse {
+    public function store(Request $request, LeaveMailService $leaveMailService) : JsonResponse {
         $data = $request->validate([
             'title'       => 'required|max:255',
             'content'     => 'nullable',
@@ -127,6 +121,15 @@ class LeaveController extends Controller
                 'attachment_original_name' => '',
                 'attachment_path'          => ''
             ]);
+
+            $approver = $leave->approver;
+            if ($approver !== null) {
+                $leaveMailService->send(
+                    new LeaveCreatedMail($leave->id,$leave->toArray(), $request->user()->full_name, $approver->full_name), 
+                    $approver->email
+                );
+            }
+
             DB::commit();
         } catch (Throwable $e){
             DB::rollBack();
@@ -151,6 +154,7 @@ class LeaveController extends Controller
         DB::beginTransaction();
         try {
             $leave = Leave::where('id', $leave->id)->lockForUpdate()->First();
+            abort_if($leave === null || $leave->user === null, 404);
             $attachment = $this->storeAttachment($request);
             $oldPath    = $leave->attachment_path; // Lấy đường dẫn file cũ
             $leave->update($data + $attachment);
@@ -167,31 +171,38 @@ class LeaveController extends Controller
     }
 
     // Duyệt đơn
-    public function approve(Leave $leave) : JsonResponse {
+    public function approve(Leave $leave, LeaveMailService $leaveMailService) : JsonResponse {
         return $this->process($leave, [
             'status' => AppConstants::STATUS_APPROVED,
             'update_at' => now(),
             'approved_at' => today()->toDateString()
-        ]);
+        ], $leaveMailService);
     }
 
     // Hủy đơn
-    public function cancel(Request $request, Leave $leave) : JsonResponse {
+    public function cancel(Request $request, Leave $leave, LeaveMailService $leaveMailService) : JsonResponse {
         $data = $request->validate(['cancel_reason' => 'required']);
 
         return $this->process($leave, $data + [
             'status' => AppConstants::STATUS_CANCELLED,
             'delete_at' => now()
-        ]);
+        ], $leaveMailService);
     }
 
     // Xử lý cập nhật trạng thái đơn
-    private function process(Leave $leave, array $changes) : JsonResponse {
+    private function process(Leave $leave, array $changes, LeaveMailService $leaveMailService) : JsonResponse {
         DB::beginTransaction();
         try {
             $leave = Leave::where('id', $leave->id)->lockForUpdate()->first();
             abort_if($leave === null || $leave->user === null, 404);
+            Gate::authorize('process', $leave);
             $leave->update($changes);
+
+            $leaveMailService->send(
+                new LeaveProcessedMail($leave->id, $leave->toArray(), $leave->user->full_name),
+                $leave->user->email,
+            );
+
             DB::commit();
         } catch (Throwable $e) {
             DB::rollBack();
