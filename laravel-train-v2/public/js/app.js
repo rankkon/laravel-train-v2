@@ -92,17 +92,36 @@ function clearFieldErrors(form) {
 
 // Xử lý chung cho form thêm và sửa người dùng hoặc đơn nghỉ phép.
 if (recordForm) {
+    const passwordInput = recordForm.querySelector('[data-password-min-length]');
     let allowLeave = false;
     recordForm.noValidate = true;
 
     function clearErrors() {
+        passwordInput?.setCustomValidity('');
         clearFieldErrors(recordForm);
+    }
+
+    function validatePassword() {
+        if (!passwordInput) return;
+
+        const value = passwordInput.value;
+        // Laravel cũng coi chuỗi chỉ có khoảng trắng ASCII là trống.
+        if (/^[ \t\n\r\v\0]*$/.test(value)) return;
+
+        const rules = passwordInput.dataset;
+        const errors = [];
+        if ([...value].length < Number(rules.passwordMinLength)) errors.push(rules.minMessage);
+        if (!/\p{L}/u.test(value)) errors.push(rules.lettersMessage);
+        if (!/[\p{Z}\p{S}\p{P}]/u.test(value)) errors.push(rules.symbolsMessage);
+        if (!/\p{N}/u.test(value)) errors.push(rules.numbersMessage);
+        passwordInput.setCustomValidity(errors.join('\n'));
     }
 
     // Kiểm tra dữ liệu và hỏi xác nhận trước khi gửi form.
     recordForm.addEventListener('submit', event => {
         event.preventDefault();
         clearErrors();
+        validatePassword();
         const invalidFields = recordForm.querySelectorAll(':invalid');
         if (invalidFields.length) {
             for (const field of invalidFields) {
@@ -127,8 +146,9 @@ if (recordForm) {
             } catch (error) {
                 const errors = error.errors ?? {form: [confirmation.dataset.error]};
                 for (const [field, messages] of Object.entries(errors)) {
-                    if (!showFieldError(field, messages[0])) {
-                        showConfirmation(messages[0]);
+                    const message = field === passwordInput?.name ? messages.join('\n') : messages[0];
+                    if (!showFieldError(field, message)) {
+                        showConfirmation(message);
                         return;
                     }
                 }

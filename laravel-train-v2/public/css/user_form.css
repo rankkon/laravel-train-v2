@@ -100,10 +100,7 @@
     padding-right: 40px;
 }
 
-.user-form-date input {
-    width: 40%;
-}
-
+.user-form-date input,
 .user-select-control {
     width: 50%;
 }
@@ -156,6 +153,10 @@
 
 #user-form .user-field-error {
     color: #BD0101;
+}
+
+#user-form #password-error {
+    white-space: pre-line;
 }
 
 .user-form-actions {

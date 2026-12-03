@@ -13,7 +13,7 @@
     const toggleButton  = document.querySelector('.password-toggle');
 
     toggleButton.addEventListener('click', function () {
-        // Nếu ô đang che mật khẩu, lần bấm này sẽ chuyển sang hiện mật khẩu.
+        // Nếu ô đang ẩn mật khẩu, lần bấm tiếp sẽ chuyển sang hiện mật khẩu.
         const showPassword = passwordInput.type === 'password';
         const label        = showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
 
@@ -23,7 +23,7 @@
         // Đổi gợi ý trên nút thành thao tác cho lần bấm tiếp theo.
         toggleButton.title = label;
 
-        // Ghi trạng thái của nút để trình đọc màn hình và CSS nhận biết khi mật khẩu đang hiện.
+        // Ghi trạng thái của nút để CSS nhận biết khi mật khẩu đang hiện.
         toggleButton.setAttribute('aria-pressed', String(showPassword));
     });
 </script>

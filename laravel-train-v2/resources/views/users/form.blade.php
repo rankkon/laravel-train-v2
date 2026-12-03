@@ -35,8 +35,12 @@
                         <label for="password">Mật khẩu mới</label>
                         {{-- Khi sửa, đây là mật khẩu mới; để trống sẽ giữ mật khẩu hiện có. --}}
                         <div class="password-control">
-                            <input type="password" id="password" name="password" minlength="8"
-                                data-invalid-message="{{ __('validation.custom.password.min', ['min' => 8]) }}">
+                            <input type="password" id="password" name="password" aria-describedby="password-error"
+                                data-password-min-length="8"
+                                data-min-message="{{ __('validation.custom.password.min', ['min' => 8]) }}"
+                                data-letters-message="{{ __('validation.password.letters') }}"
+                                data-numbers-message="{{ __('validation.password.numbers') }}"
+                                data-symbols-message="{{ __('validation.password.symbols') }}">
                             @include('components.password-toggle')
                         </div>
                         <p id="password-error" class="user-field-error" data-form-error="password" hidden></p>
