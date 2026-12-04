@@ -122,7 +122,7 @@ if (leaveForm) {
         message.hidden      = false;
     }
 
-    // Gửi POST để duyệt hoặc hủy đơn, rồi tải lại danh sách nếu thành công.
+    // Gửi POST rồi tải lại danh sách nếu thành công.
     async function processLeave(url, reason) {
         try {
             await withLoading(async () => {

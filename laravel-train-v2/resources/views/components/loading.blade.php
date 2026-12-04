@@ -8,7 +8,7 @@
     // Lấy thẻ dialog dùng để báo người dùng chờ trong lúc xử lý.
     const loadingDialog = document.getElementById('loading-dialog');
 
-    // active là true để mở hộp chờ và false để đóng. Nếu hộp đã mở, trả false để chặn lần mở tiếp theo.
+    // active true để mở hộp loading và false để đóng. Nếu hộp đã mở, trả false để chặn lần mở tiếp theo.
     function setLoading(active) {
         if (active) {
             if (loadingDialog.open) return false;
