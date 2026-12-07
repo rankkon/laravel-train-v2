@@ -157,15 +157,9 @@ class LeaveController extends Controller
         DB::beginTransaction();
         try {
             $leave      = Leave::where('id', $leave->id)->lockForUpdate()->First();
-            abort_if($leave === null || $leave->user === null, 404);
+            abort_if($leave === null, 404);
             $attachment = $this->storeAttachment($request);
-            $oldPath    = $leave->attachment_path; // Lấy đường dẫn file cũ
             $leave->update($data + $attachment);
-
-            // Xóa file cũ trong storage nếu upload file mới
-            if($oldPath && $oldPath !== $leave->attachment_path){
-                DB::afterCommit(fn() => $this->DeleteUnusedAttachment($oldPath));
-            }
             DB::commit();
         } catch (Throwable $e){
             Log::error('Error updating leave: ' . $e->getMessage(), ['exception' => $e]);
@@ -239,24 +233,11 @@ class LeaveController extends Controller
         $file = $request->file('attachment');
         $path = $file->store('leaves', 'local');
         throw_if($path === false, RuntimeException::class, __('messages.attachment_write_failed'));
-        DB::afterRollBack(fn () => $this->deleteUnusedAttachment($path));
 
         return [
             'attachment_original_name' => $file->getClientOriginalName(),
             'attachment_path'          => $path,
         ];
-    }
-
-    // Xóa file không sử dụng trong storage
-    private function deleteUnusedAttachment(string $path): void
-    {
-        try {
-            if (! Leave::where('attachment_path', $path)->exists()) {
-                throw_if(! Storage::disk('local')->delete($path), 'Không xóa được tệp đính kèm.');
-            }
-        } catch (Throwable $e) {
-            report($e);
-        }
     }
 
     // Xem trước ảnh đính kèm

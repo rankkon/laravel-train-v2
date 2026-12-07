@@ -55,6 +55,7 @@ class UserController extends Controller
         if($statusFilter !== ''){
             $query->where('status', $statusFilter);
         }
+        
         if(! in_array($sortColumn, ['id', 'status', 'created_at', 'full_name'], true)){
             $sortColumn='';
             $query->orderBy('created_at'); // Sort mặc định theo thời điểm tạo
